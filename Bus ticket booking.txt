@@ -1,0 +1,186 @@
+package MuniRaj;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+public class BusTicketBooking {
+
+    static class Bus {
+        String busId;
+        String routeFrom;
+        String routeTo;
+        LocalDateTime departureTime;
+        int totalSeats;
+        int availableSeats;
+        double pricePerSeat;
+
+        public Bus(String busId, String routeFrom, String routeTo, String departureStr, int totalSeats, double pricePerSeat) {
+            this.busId = busId;
+            this.routeFrom = routeFrom;
+            this.routeTo = routeTo;
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            this.departureTime = LocalDateTime.parse(departureStr, formatter);
+            this.totalSeats = totalSeats;
+            this.availableSeats = totalSeats;
+            this.pricePerSeat = pricePerSeat;
+        }
+
+        public boolean isAvailable() {
+            return departureTime.isAfter(LocalDateTime.now());
+        }
+
+        public void bookSeats(int seats) {
+            if (seats <= availableSeats) {
+                availableSeats -= seats;
+            }
+        }
+    }
+
+    static class Ticket {
+        String ticketId;
+        Bus bus;
+        int seatsBooked;
+        double totalPrice;
+        LocalDateTime bookingTime;
+
+        public Ticket(String ticketId, Bus bus, int seatsBooked) {
+            this.ticketId = ticketId;
+            this.bus = bus;
+            this.seatsBooked = seatsBooked;
+            this.totalPrice = seatsBooked * bus.pricePerSeat;
+            this.bookingTime = LocalDateTime.now();
+        }
+
+        @Override
+        public String toString() {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            return "Ticket ID: " + ticketId +
+                   "\nBus ID: " + bus.busId +
+                   "\nRoute: " + bus.routeFrom + " to " + bus.routeTo +
+                   "\nDeparture: " + bus.departureTime.format(formatter) +
+                   "\nSeats Booked: " + seatsBooked +
+                   "\nTotal Price: $" + totalPrice +
+                   "\nBooking Time: " + bookingTime.format(formatter);
+        }
+    }
+
+    private static List<Bus> buses = new ArrayList<>();
+    private static List<Ticket> tickets = new ArrayList<>();
+    private static int ticketCounter = 1;
+
+    public static void main(String[] args) {
+        initializeSampleData();
+        Scanner scanner = new Scanner(System.in);
+        int choice;
+
+        do {
+            System.out.println("\n--- Bus Online Ticket Booking System ---");
+            System.out.println("1. View Available Buses");
+            System.out.println("2. Book Ticket");
+            System.out.println("3. View My Tickets");
+            System.out.println("4. Exit");
+            System.out.print("Enter your choice: ");
+            choice = scanner.nextInt();
+
+            switch (choice) {
+                case 1:
+                    viewAvailableBuses();
+                    break;
+                case 2:
+                    bookTicket(scanner);
+                    break;
+                case 3:
+                    viewTickets();
+                    break;
+                case 4:
+                    System.out.println("Thank you for using the system!");
+                    break;
+                default:
+                    System.out.println("Invalid choice. Please try again.");
+            }
+        } while (choice != 4);
+
+        scanner.close();
+    }
+
+    private static void initializeSampleData() {
+        buses.add(new Bus("BUS001", "New York", "Boston", "2025-09-13 10:00", 50, 50.0));
+        buses.add(new Bus("BUS002", "New York", "Washington", "2025-09-15 08:00", 40, 60.0));
+        buses.add(new Bus("BUS003", "Los Angeles", "San Francisco", "2025-09-14 14:30", 45, 45.0));
+        buses.add(new Bus("BUS004", "Chicago", "Detroit", "2025-09-16 09:45", 30, 35.0));
+        buses.add(new Bus("BUS005", "Miami", "Orlando", "2025-09-14 18:00", 50, 40.0));
+    }
+
+    private static void viewAvailableBuses() {
+        System.out.println("\nAvailable Buses (Upcoming Departures):");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        boolean hasAvailable = false;
+
+        for (Bus bus : buses) {
+            if (bus.isAvailable() && bus.availableSeats > 0) {
+                hasAvailable = true;
+                System.out.println("Bus ID: " + bus.busId);
+                System.out.println("Route: " + bus.routeFrom + " to " + bus.routeTo);
+                System.out.println("Departure: " + bus.departureTime.format(formatter));
+                System.out.println("Available Seats: " + bus.availableSeats);
+                System.out.println("Price per Seat: $" + bus.pricePerSeat);
+                System.out.println("-------------------------");
+            }
+        }
+
+        if (!hasAvailable) {
+            System.out.println("No available buses at the moment.");
+        }
+    }
+
+    private static void bookTicket(Scanner scanner) {
+        viewAvailableBuses();
+        System.out.print("\nEnter Bus ID to book: ");
+        String busId = scanner.next();
+
+        Bus selectedBus = null;
+        for (Bus bus : buses) {
+            if (bus.busId.equals(busId) && bus.isAvailable()) {
+                selectedBus = bus;
+                break;
+            }
+        }
+
+        if (selectedBus == null) {
+            System.out.println("Invalid Bus ID or bus not available.");
+            return;
+        }
+
+        System.out.print("Enter number of seats to book: ");
+        int seats = scanner.nextInt();
+
+        if (seats > selectedBus.availableSeats || seats <= 0) {
+            System.out.println("Invalid number of seats.");
+            return;
+        }
+
+        selectedBus.bookSeats(seats);
+        String ticketId = "TKT" + String.format("%03d", ticketCounter++);
+        Ticket ticket = new Ticket(ticketId, selectedBus, seats);
+        tickets.add(ticket);
+
+        System.out.println("\nBooking Successful!");
+        System.out.println(ticket);
+    }
+
+    private static void viewTickets() {
+        if (tickets.isEmpty()) {
+            System.out.println("\nNo tickets booked yet.");
+            return;
+        }
+
+        System.out.println("\nYour Booked Tickets:");
+        for (Ticket ticket : tickets) {
+            System.out.println(ticket);
+            System.out.println("-------------------------");
+        }
+    }
+}
